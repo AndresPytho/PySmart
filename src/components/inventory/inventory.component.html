@@ -1,0 +1,97 @@
+<div class="space-y-6">
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0">
+    <h2 class="text-3xl font-bold text-slate-800">Inventario de Productos y Servicios</h2>
+    <button (click)="openAddProductModal()" class="flex items-center bg-primary text-white hover:bg-indigo-700 font-medium py-2 px-4 rounded-lg text-sm shadow-sm transition-colors duration-200">
+       <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+      Nuevo Producto/Servicio
+    </button>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left text-slate-500">
+        <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+          <tr>
+            <th scope="col" class="px-6 py-3">Nombre</th>
+            <th scope="col" class="px-6 py-3">Precio de Venta</th>
+            <th scope="col" class="px-6 py-3">Stock Actual</th>
+            <th scope="col" class="px-6 py-3">Stock Mínimo</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(product of products(); track product.id) {
+          <tr [class]="'bg-white border-b hover:bg-slate-50 transition-colors duration-200 ' + (product.stock > 0 && product.stock <= product.minStock ? 'bg-red-50' : '')">
+            <td class="px-6 py-4 font-medium text-slate-900 whitespace-nowrap">{{ product.name }}</td>
+            <td class="px-6 py-4">{{ product.price | currency:'COP':'symbol-narrow':'1.0-0' }}</td>
+            <td class="px-6 py-4">
+                <span [class]="'font-semibold ' + (product.stock > 0 && product.stock <= product.minStock ? 'text-red-600' : 'text-slate-700')">
+                    {{ product.stock }}
+                </span>
+            </td>
+            <td class="px-6 py-4">{{ product.minStock }}</td>
+          </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="text-center py-8 text-slate-500">No hay productos en el inventario.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+
+<!-- Add Product Modal -->
+@if (addProductModalOpen()) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl animate-fade-in">
+      <div class="flex justify-between items-center p-4 border-b">
+        <h3 class="text-xl font-bold text-slate-800">Agregar Nuevo Producto/Servicio</h3>
+        <button (click)="closeAddProductModal()" class="text-slate-400 hover:text-slate-600">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form [formGroup]="productForm" (ngSubmit)="saveNewProduct()" class="p-6 space-y-4">
+        <div>
+            <label for="prod-name" class="block text-sm font-medium text-slate-700">Nombre</label>
+            <input type="text" id="prod-name" formControlName="name" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+            @if(productForm.get('name')?.invalid && productForm.get('name')?.touched){ <p class="text-sm text-red-600 mt-1">El nombre es requerido.</p> }
+        </div>
+        <div>
+            <label for="prod-desc" class="block text-sm font-medium text-slate-700">Descripción</label>
+            <textarea id="prod-desc" formControlName="description" rows="2" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary"></textarea>
+            @if(productForm.get('description')?.invalid && productForm.get('description')?.touched){ <p class="text-sm text-red-600 mt-1">La descripción es requerida.</p> }
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+             <div>
+                <label for="price" class="block text-sm font-medium text-slate-700">Precio de Venta</label>
+                <input type="number" id="price" formControlName="price" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                 @if(productForm.get('price')?.invalid && productForm.get('price')?.touched){ <p class="text-sm text-red-600 mt-1">El precio debe ser >= 0.</p> }
+            </div>
+             <div>
+                <label for="cost" class="block text-sm font-medium text-slate-700">Costo</label>
+                <input type="number" id="cost" formControlName="cost" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                 @if(productForm.get('cost')?.invalid && productForm.get('cost')?.touched){ <p class="text-sm text-red-600 mt-1">El costo debe ser >= 0.</p> }
+            </div>
+        </div>
+         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+             <div>
+                <label for="stock" class="block text-sm font-medium text-slate-700">Stock Actual</label>
+                <input type="number" id="stock" formControlName="stock" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                @if(productForm.get('stock')?.invalid && productForm.get('stock')?.touched){ <p class="text-sm text-red-600 mt-1">El stock debe ser >= 0.</p> }
+            </div>
+             <div>
+                <label for="minStock" class="block text-sm font-medium text-slate-700">Stock Mínimo</label>
+                <input type="number" id="minStock" formControlName="minStock" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                @if(productForm.get('minStock')?.invalid && productForm.get('minStock')?.touched){ <p class="text-sm text-red-600 mt-1">El stock mínimo debe ser >= 0.</p> }
+            </div>
+        </div>
+        <div class="flex justify-end pt-4">
+          <button type="button" (click)="closeAddProductModal()" class="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium py-2 px-4 rounded-lg text-sm mr-2">Cancelar</button>
+          <button type="submit" [disabled]="productForm.invalid" class="bg-primary text-white hover:bg-indigo-700 font-medium py-2 px-4 rounded-lg text-sm disabled:bg-slate-400 disabled:cursor-not-allowed">Guardar Producto</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}

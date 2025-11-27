@@ -1,0 +1,192 @@
+<div class="space-y-6">
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0">
+    <h2 class="text-3xl font-bold text-slate-800">Facturas y Documentos</h2>
+    <div class="flex items-center space-x-2">
+      <button (click)="exportData()" class="flex items-center bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium py-2 px-4 rounded-lg text-sm shadow-sm transition-colors duration-200">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+        Exportar
+      </button>
+      <button (click)="openAddInvoiceModal()" class="flex items-center bg-primary text-white hover:bg-indigo-700 font-medium py-2 px-4 rounded-lg text-sm shadow-sm transition-colors duration-200">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+        Nueva Factura
+      </button>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="bg-white p-4 rounded-xl shadow-sm">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <input type="text" placeholder="Buscar por cliente o #" 
+             [value]="searchTerm()" (input)="handleSearch($event)"
+             class="w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+      
+      <select [value]="statusFilter()" (change)="handleStatusFilter($event)" class="w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+        <option value="">Todos los Estados</option>
+        <option value="PAGADA">Pagada</option>
+        <option value="PENDIENTE">Pendiente</option>
+        <option value="VENCIDA">Vencida</option>
+      </select>
+      
+      <select [value]="typeFilter()" (change)="handleTypeFilter($event)" class="w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+        <option value="">Todos los Tipos</option>
+        <option value="FACTURA">Factura</option>
+        <option value="COTIZACION">Cotización</option>
+        <option value="NOTA_CREDITO">Nota de Crédito</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Invoices Table -->
+  <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm text-left text-slate-500">
+        <thead class="text-xs text-slate-700 uppercase bg-slate-50">
+          <tr>
+            <th scope="col" class="px-6 py-3">Documento #</th>
+            <th scope="col" class="px-6 py-3">Cliente</th>
+            <th scope="col" class="px-6 py-3">Fecha Emisión</th>
+            <th scope="col" class="px-6 py-3">Total</th>
+            <th scope="col" class="px-6 py-3">Estado Pago</th>
+            <th scope="col" class="px-6 py-3">Tipo</th>
+            <th scope="col" class="px-6 py-3">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(invoice of filteredInvoices(); track invoice.id) {
+          <tr class="bg-white border-b hover:bg-slate-50 transition-colors duration-200">
+            <td class="px-6 py-4 font-medium text-slate-900 whitespace-nowrap">{{ invoice.documentNumber }}</td>
+            <td class="px-6 py-4">{{ getClientName(invoice.clientId) }}</td>
+            <td class="px-6 py-4">{{ invoice.issueDate | date:'mediumDate' }}</td>
+            <td class="px-6 py-4 font-medium">{{ invoice.total | currency:'COP':'symbol-narrow':'1.0-0' }}</td>
+            <td class="px-6 py-4">
+              <span [class]="'px-2 py-1 text-xs font-medium rounded-full ' + 
+                             (invoice.paymentStatus === 'PAGADA' ? 'bg-green-100 text-green-800' : 
+                             (invoice.paymentStatus === 'VENCIDA' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'))">
+                {{ invoice.paymentStatus }}
+              </span>
+            </td>
+            <td class="px-6 py-4">{{ invoice.type === 'COTIZACION' ? 'Cotización' : invoice.type }}</td>
+            <td class="px-6 py-4">
+              <button (click)="viewInvoice(invoice.id)" class="font-medium text-primary hover:underline">Ver</button>
+            </td>
+          </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="text-center py-8 text-slate-500">No se encontraron documentos con los filtros seleccionados.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+
+<!-- Add Invoice Modal -->
+@if (addInvoiceModalOpen()) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col animate-fade-in">
+      <div class="flex justify-between items-center p-4 border-b">
+        <h3 class="text-xl font-bold text-slate-800">Nueva Factura - Paso {{ invoiceStep() }} de 3</h3>
+        <button (click)="closeAddInvoiceModal()" class="text-slate-400 hover:text-slate-600">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto" [formGroup]="invoiceForm">
+        <!-- Step 1: Select Client -->
+        @if (invoiceStep() === 1) {
+          <div class="space-y-4">
+            <label for="client" class="block text-sm font-medium text-slate-700">Seleccionar Cliente</label>
+            <select id="client" formControlName="clientId" class="w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+              <option value="" disabled>Elige un cliente...</option>
+              @for (client of clients(); track client.id) {
+                <option [value]="client.id">{{ client.name }}</option>
+              }
+            </select>
+             @if (invoiceForm.get('clientId')?.invalid && invoiceForm.get('clientId')?.touched) {
+              <p class="text-sm text-red-600">Debe seleccionar un cliente.</p>
+            }
+          </div>
+        }
+
+        <!-- Step 2: Add Items -->
+        @if (invoiceStep() === 2) {
+          <div formArrayName="items" class="space-y-4">
+             @for (item of itemsFormArray.controls; track $index) {
+              <div [formGroupName]="$index" class="grid grid-cols-12 gap-2 items-center p-2 bg-slate-50 rounded-lg">
+                <select formControlName="productId" class="col-span-6 px-3 py-2 border border-slate-300 rounded-lg shadow-sm">
+                  @for (product of products(); track product.id) {
+                    <option [value]="product.id">{{ product.name }}</option>
+                  }
+                </select>
+                <input type="number" formControlName="quantity" class="col-span-2 px-3 py-2 border border-slate-300 rounded-lg shadow-sm" min="1">
+                <span class="col-span-3 text-right text-sm text-slate-600">{{ getProduct(item.value.productId)?.price | currency:'COP':'symbol':'1.0-0' }}</span>
+                <button (click)="removeItem($index)" class="col-span-1 text-red-500 hover:text-red-700 justify-self-end">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                </button>
+              </div>
+            }
+             @if (itemsFormArray.invalid && itemsFormArray.touched) {
+              <p class="text-sm text-red-600">Debe agregar al menos un item.</p>
+            }
+            <button (click)="addItem()" class="w-full flex items-center justify-center bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium py-2 px-4 rounded-lg text-sm border border-slate-300">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+              Agregar Item
+            </button>
+          </div>
+        }
+
+        <!-- Step 3: Review -->
+        @if (invoiceStep() === 3) {
+          <div class="space-y-4">
+            <h4 class="text-lg font-semibold text-slate-800">Revisión de la Factura</h4>
+            <div class="p-4 border rounded-lg bg-slate-50">
+              <p><span class="font-medium">Cliente:</span> {{ selectedClient()?.name }}</p>
+              <p><span class="font-medium">NIT:</span> {{ selectedClient()?.nit }}</p>
+            </div>
+            <div class="border rounded-lg overflow-hidden">
+               <table class="w-full text-sm">
+                  <thead class="bg-slate-100 text-slate-600">
+                     <tr>
+                        <th class="p-2 text-left">Producto</th>
+                        <th class="p-2 text-right">Cant.</th>
+                        <th class="p-2 text-right">Total</th>
+                     </tr>
+                  </thead>
+                  <tbody>
+                     @for (item of itemsFormArray.value; track $index) {
+                      <tr class="border-b">
+                         <td class="p-2">{{ getProduct(item.productId)?.name }}</td>
+                         <td class="p-2 text-right">{{ item.quantity }}</td>
+                         <td class="p-2 text-right">{{ (item.quantity * item.unitPrice) | currency:'COP':'symbol':'1.0-0' }}</td>
+                      </tr>
+                     }
+                  </tbody>
+               </table>
+            </div>
+            <div class="p-4 border rounded-lg bg-slate-50 space-y-2 text-right">
+               <p><span class="font-medium">Subtotal:</span> {{ invoiceTotals().subtotal | currency:'COP':'symbol':'1.0-0' }}</p>
+               <p><span class="font-medium">IVA (19%):</span> {{ invoiceTotals().tax | currency:'COP':'symbol':'1.0-0' }}</p>
+               <p class="text-lg font-bold"><span class="font-medium">Total:</span> {{ invoiceTotals().total | currency:'COP':'symbol':'1.0-0' }}</p>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="flex justify-between items-center p-4 bg-slate-50 border-t">
+        @if (invoiceStep() > 1) {
+          <button (click)="prevStep()" class="bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium py-2 px-4 rounded-lg text-sm">Anterior</button>
+        } @else {
+          <div></div>
+        }
+
+        @if (invoiceStep() < 3) {
+          <button (click)="nextStep()" [disabled]="(invoiceStep() === 1 && invoiceForm.get('clientId')?.invalid) || (invoiceStep() === 2 && itemsFormArray.invalid)" class="bg-primary text-white hover:bg-indigo-700 font-medium py-2 px-4 rounded-lg text-sm disabled:bg-slate-400 disabled:cursor-not-allowed">Siguiente</button>
+        } @else {
+          <button (click)="submitInvoice()" [disabled]="invoiceForm.invalid" class="bg-secondary text-white hover:bg-green-700 font-medium py-2 px-4 rounded-lg text-sm disabled:bg-slate-400">Crear Factura</button>
+        }
+      </div>
+    </div>
+  </div>
+}

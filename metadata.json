@@ -1,0 +1,5 @@
+{
+  "name": "PySmart - Gestión Fiscal Inteligente",
+  "description": "Una aplicación para simplificar la gestión de trámites administrativos y fiscales, incluyendo la facturación electrónica DIAN, para PyMEs en Colombia. Potenciado por IA para obtener información fiscal actualizada.",
+  "requestFramePermissions": []
+}

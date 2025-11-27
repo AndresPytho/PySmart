@@ -1,0 +1,110 @@
+<div class="max-w-3xl mx-auto">
+    <div class="space-y-6">
+        <h2 class="text-3xl font-bold text-slate-800">Mi Perfil</h2>
+    
+        <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div class="p-6">
+                <div class="flex flex-col items-center sm:flex-row sm:items-start space-y-4 sm:space-y-0 sm:space-x-6">
+                    <img class="h-24 w-24 rounded-full object-cover" [src]="user().avatar" [alt]="user().name">
+                    <div class="text-center sm:text-left flex-1">
+                        <h3 class="text-2xl font-bold text-slate-900">{{ user().name }}</h3>
+                        <p class="text-md text-slate-600">{{ user().email }}</p>
+                        <span class="mt-2 inline-block px-3 py-1 text-sm font-semibold text-indigo-800 bg-indigo-100 rounded-full">{{ user().role }}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-slate-200 px-6 py-4">
+                <dl class="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-slate-500">Nombre Completo</dt>
+                        <dd class="mt-1 text-sm text-slate-900">{{ user().name }}</dd>
+                    </div>
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-slate-500">Email</dt>
+                        <dd class="mt-1 text-sm text-slate-900">{{ user().email }}</dd>
+                    </div>
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-slate-500">Rol</dt>
+                        <dd class="mt-1 text-sm text-slate-900">{{ user().role }}</dd>
+                    </div>
+                    <div class="sm:col-span-1">
+                        <dt class="text-sm font-medium text-slate-500">Miembro desde</dt>
+                        <dd class="mt-1 text-sm text-slate-900">{{ user().memberSince | date:'longDate' }}</dd>
+                    </div>
+                </dl>
+            </div>
+             <div class="border-t border-slate-200 px-6 py-4 bg-slate-50 text-right">
+                <button (click)="openEditProfileModal()" class="bg-primary text-white hover:bg-indigo-700 font-medium py-2 px-4 rounded-lg text-sm shadow-sm mr-2 transition-colors duration-200">Editar Perfil</button>
+                <button (click)="openChangePasswordModal()" class="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium py-2 px-4 rounded-lg text-sm shadow-sm transition-colors duration-200">Cambiar Contraseña</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Profile Modal -->
+@if (editProfileModalOpen()) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-fade-in">
+       <div class="flex justify-between items-center p-4 border-b">
+        <h3 class="text-xl font-bold text-slate-800">Editar Perfil</h3>
+        <button (click)="closeEditProfileModal()" class="text-slate-400 hover:text-slate-600">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form [formGroup]="profileForm" (ngSubmit)="onSaveProfile()" class="p-6 space-y-4">
+        <div>
+            <label for="edit-name" class="block text-sm font-medium text-slate-700">Nombre Completo</label>
+            <input type="text" id="edit-name" formControlName="name" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+            @if(profileForm.get('name')?.invalid && profileForm.get('name')?.touched){ <p class="text-sm text-red-600 mt-1">El nombre es requerido.</p> }
+        </div>
+        <div>
+            <label for="edit-email" class="block text-sm font-medium text-slate-700">Email</label>
+            <input type="email" id="edit-email" formControlName="email" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+            @if(profileForm.get('email')?.touched && profileForm.get('email')?.errors?.['required']){ <p class="text-sm text-red-600 mt-1">El email es requerido.</p> }
+            @if(profileForm.get('email')?.touched && profileForm.get('email')?.errors?.['email']){ <p class="text-sm text-red-600 mt-1">Ingrese un email válido.</p> }
+        </div>
+        <div class="flex justify-end pt-4">
+          <button type="button" (click)="closeEditProfileModal()" class="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium py-2 px-4 rounded-lg text-sm mr-2">Cancelar</button>
+          <button type="submit" [disabled]="profileForm.invalid" class="bg-primary text-white hover:bg-indigo-700 font-medium py-2 px-4 rounded-lg text-sm disabled:bg-slate-400">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Change Password Modal -->
+@if (changePasswordModalOpen()) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md animate-fade-in">
+       <div class="flex justify-between items-center p-4 border-b">
+        <h3 class="text-xl font-bold text-slate-800">Cambiar Contraseña</h3>
+        <button (click)="closeChangePasswordModal()" class="text-slate-400 hover:text-slate-600">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form [formGroup]="passwordForm" (ngSubmit)="onSavePassword()" class="p-6 space-y-4">
+        <div>
+            <label for="current-password" class="block text-sm font-medium text-slate-700">Contraseña Actual</label>
+            <input type="password" id="current-password" formControlName="currentPassword" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+            @if(passwordForm.get('currentPassword')?.invalid && passwordForm.get('currentPassword')?.touched){ <p class="text-sm text-red-600 mt-1">La contraseña actual es requerida.</p> }
+        </div>
+        <div>
+            <label for="new-password" class="block text-sm font-medium text-slate-700">Nueva Contraseña</label>
+            <input type="password" id="new-password" formControlName="newPassword" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+            @if(passwordForm.get('newPassword')?.touched && passwordForm.get('newPassword')?.errors?.['required']){ <p class="text-sm text-red-600 mt-1">La nueva contraseña es requerida.</p> }
+            @if(passwordForm.get('newPassword')?.touched && passwordForm.get('newPassword')?.errors?.['minlength']){ <p class="text-sm text-red-600 mt-1">Debe tener al menos 8 caracteres.</p> }
+        </div>
+        <div>
+            <label for="confirm-password" class="block text-sm font-medium text-slate-700">Confirmar Nueva Contraseña</label>
+            <input type="password" id="confirm-password" formControlName="confirmPassword" class="mt-1 w-full px-3 py-2 border border-slate-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary">
+            @if(passwordForm.get('confirmPassword')?.touched && passwordForm.get('confirmPassword')?.errors?.['required']){ <p class="text-sm text-red-600 mt-1">Debe confirmar la contraseña.</p> }
+            @if(passwordForm.touched && passwordForm.errors?.['passwordMismatch']){ <p class="text-sm text-red-600 mt-1">Las contraseñas no coinciden.</p> }
+        </div>
+        <div class="flex justify-end pt-4">
+          <button type="button" (click)="closeChangePasswordModal()" class="bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-medium py-2 px-4 rounded-lg text-sm mr-2">Cancelar</button>
+          <button type="submit" [disabled]="passwordForm.invalid" class="bg-primary text-white hover:bg-indigo-700 font-medium py-2 px-4 rounded-lg text-sm disabled:bg-slate-400">Actualizar Contraseña</button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
